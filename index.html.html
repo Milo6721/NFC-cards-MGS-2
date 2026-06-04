@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MGS Terminal Płatniczy</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f5f4f0;
+  --surface:#ffffff;
+  --surface2:#f0ede8;
+  --border:#e0dbd2;
+  --border-dark:#ccc6bb;
+  --text:#1a1814;
+  --text-mid:#6b6560;
+  --text-light:#9e9890;
+  --blue:#1a4fa0;
+  --blue-light:#e8eef8;
+  --blue-mid:#c5d4ee;
+  --green:#1a6e3e;
+  --green-light:#e6f2ec;
+  --green-mid:#b8dbc8;
+  --red:#b83232;
+  --red-light:#fbeaea;
+  --gold:#8a6e00;
+  --gold-light:#faf5e0;
+}
+body{
+  font-family:'DM Sans',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+/* HEADER */
+.header{
+  width:100%;
+  background:var(--text);
+  padding:16px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-dots{display:flex;gap:3px;}
+.logo-dot{
+  width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:600;color:#fff;letter-spacing:0;
+}
+.ld-m{background:#1a3a6e;}
+.ld-g{background:#2d6a4f;}
+.ld-s{background:#1a3a6e;}
+.logo-name{color:#ffffff;font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;opacity:0.7;}
+.header-tag{
+  background:rgba(255,255,255,0.12);
+  color:#fff;
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  padding:5px 10px;
+  border-radius:4px;
+}
+.nfc-status{
+  display:flex;align-items:center;gap:6px;
+  color:rgba(255,255,255,0.5);
+  font-size:11px;
+  font-family:'DM Mono',monospace;
+}
+.nfc-dot{
+  width:6px;height:6px;border-radius:50%;background:#4ade80;
+  animation:blink 2s infinite;
+}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* MAIN */
+.main{width:100%;max-width:420px;padding:20px 16px 40px;display:flex;flex-direction:column;gap:12px;}
+
+/* CARD VISUAL */
+.card-visual{
+  background:var(--text);
+  border-radius:16px;
+  padding:24px;
+  position:relative;
+  overflow:hidden;
+  min-height:160px;
+  cursor:pointer;
+  transition:transform 0.15s ease;
+}
+.card-visual:active{transform:scale(0.98);}
+.card-visual::before{
+  content:'';
+  position:absolute;
+  top:-40px;right:-40px;
+  width:180px;height:180px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.03);
+}
+.card-visual::after{
+  content:'';
+  position:absolute;
+  bottom:-60px;left:-20px;
+  width:200px;height:200px;
+  border-radius:50%;
+  background:rgba(255,255,255,0.02);
+}
+.card-tap{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:112px;gap:10px;
+  position:relative;z-index:1;
+}
+.tap-icon{
+  width:52px;height:52px;
+  border:2px solid rgba(255,255,255,0.2);
+  border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;
+  position:relative;
+}
+.tap-ring{
+  position:absolute;inset:-10px;
+  border-radius:50%;
+  border:1.5px solid rgba(255,255,255,0.1);
+}
+.tap-ring2{
+  position:absolute;inset:-22px;
+  border-radius:50%;
+  border:1px solid rgba(255,255,255,0.05);
+}
+.tap-label{color:#fff;font-size:16px;font-weight:500;}
+.tap-sub{color:rgba(255,255,255,0.4);font-size:12px;font-family:'DM Mono',monospace;}
+
+/* scanning animation */
+.card-visual.scanning .tap-ring{animation:ringpulse 1.5s infinite;}
+.card-visual.scanning .tap-ring2{animation:ringpulse 1.5s 0.4s infinite;}
+@keyframes ringpulse{
+  0%{opacity:0.6;transform:scale(1);}
+  100%{opacity:0;transform:scale(1.4);}
+}
+
+/* Card info (after read) */
+.card-info{display:none;position:relative;z-index:1;}
+.card-info.visible{display:block;}
+.card-uid{color:rgba(255,255,255,0.4);font-size:10px;font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:16px;}
+.card-balance-label{color:rgba(255,255,255,0.5);font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;}
+.card-balance-value{color:#fff;font-size:44px;font-weight:300;letter-spacing:-1px;line-height:1;}
+.card-balance-cur{font-size:18px;font-weight:400;opacity:0.6;margin-left:4px;}
+.card-clear{
+  position:absolute;top:0;right:0;
+  background:rgba(255,255,255,0.1);
+  border:none;border-radius:6px;
+  width:28px;height:28px;
+  color:rgba(255,255,255,0.5);
+  font-size:14px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.card-clear:hover{background:rgba(255,255,255,0.18);color:#fff;}
+
+/* ACTION PANEL */
+.action-panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+  display:none;
+}
+.action-panel.visible{display:block;}
+
+.tabs{display:flex;border-bottom:1px solid var(--border);}
+.tab{
+  flex:1;padding:14px 12px;
+  background:none;border:none;
+  font-family:'DM Sans',sans-serif;
+  font-size:13px;font-weight:500;
+  color:var(--text-light);
+  cursor:pointer;
+  letter-spacing:0.5px;
+  transition:all 0.15s;
+  border-bottom:2px solid transparent;
+  margin-bottom:-1px;
+}
+.tab.active-pay{color:var(--blue);border-bottom-color:var(--blue);background:var(--blue-light);}
+.tab.active-top{color:var(--green);border-bottom-color:var(--green);background:var(--green-light);}
+
+.action-body{padding:20px;}
+
+.input-label{
+  font-size:11px;font-weight:500;
+  color:var(--text-light);
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  margin-bottom:8px;
+}
+.amount-wrap{position:relative;margin-bottom:12px;}
+.amount-input{
+  width:100%;
+  background:var(--surface2);
+  border:1.5px solid var(--border);
+  border-radius:10px;
+  padding:14px 52px 14px 16px;
+  font-family:'DM Sans',sans-serif;
+  font-size:26px;font-weight:300;
+  color:var(--text);
+  outline:none;
+  transition:border-color 0.15s;
+}
+.amount-input:focus{border-color:var(--blue);}
+.amount-input.mode-top:focus{border-color:var(--green);}
+.amount-cur{
+  position:absolute;right:14px;top:50%;transform:translateY(-50%);
+  font-size:13px;color:var(--text-light);
+  font-family:'DM Mono',monospace;
+}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px;}
+.quick-btn{
+  padding:9px 4px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  border-radius:8px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:500;
+  color:var(--text-mid);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.quick-btn:hover{border-color:var(--border-dark);color:var(--text);}
+
+.action-btn{
+  width:100%;padding:15px;
+  border:none;border-radius:10px;
+  font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:500;
+  letter-spacing:0.5px;
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.action-btn:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-pay{background:var(--blue);color:#fff;}
+.btn-pay:hover:not(:disabled){background:#153f82;}
+.btn-top{background:var(--green);color:#fff;}
+.btn-top:hover:not(:disabled){background:#155a32;}
+
+/* HISTORY */
+.history{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  overflow:hidden;
+}
+.history-head{
+  padding:14px 18px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.history-title{font-size:12px;font-weight:500;color:var(--text-mid);letter-spacing:1px;text-transform:uppercase;}
+.history-count{
+  background:var(--surface2);
+  border-radius:10px;padding:2px 8px;
+  font-size:11px;font-family:'DM Mono',monospace;
+  color:var(--text-light);
+}
+.tx-list{max-height:220px;overflow-y:auto;}
+.tx-empty{
+  padding:28px 18px;text-align:center;
+  color:var(--text-light);font-size:13px;
+}
+.tx-item{
+  padding:12px 18px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;
+  animation:fadein 0.25s ease;
+}
+@keyframes fadein{from{opacity:0;}to{opacity:1;}}
+.tx-item:last-child{border-bottom:none;}
+.tx-dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.tx-dot.pay{background:var(--red);}
+.tx-dot.top{background:var(--green);}
+.tx-info{flex:1;min-width:0;}
+.tx-type{font-size:13px;font-weight:500;color:var(--text);}
+.tx-uid{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-light);margin-top:1px;}
+.tx-right{text-align:right;}
+.tx-amt{font-size:15px;font-weight:500;}
+.tx-amt.pay{color:var(--red);}
+.tx-amt.top{color:var(--green);}
+.tx-time{font-size:10px;font-family:'DM Mono',monospace;color:var(--text-light);margin-top:2px;}
+
+/* MODAL */
+.modal-wrap{
+  position:fixed;inset:0;
+  background:rgba(26,24,20,0.6);
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  padding:0;
+  z-index:50;
+}
+.modal-wrap.open{display:flex;}
+.modal{
+  background:var(--surface);
+  border-radius:20px 20px 0 0;
+  padding:24px 24px 36px;
+  width:100%;max-width:480px;
+  animation:slideup 0.25s ease;
+}
+@keyframes slideup{from{transform:translateY(60px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.modal-handle{
+  width:36px;height:4px;background:var(--border);
+  border-radius:2px;margin:0 auto 20px;
+}
+.modal-title{font-size:20px;font-weight:500;margin-bottom:6px;}
+.modal-sub{font-size:13px;color:var(--text-mid);margin-bottom:20px;font-family:'DM Mono',monospace;line-height:1.6;}
+.modal-amount-box{
+  background:var(--surface2);
+  border-radius:12px;
+  padding:20px;
+  text-align:center;
+  margin-bottom:20px;
+}
+.modal-amount-val{font-size:40px;font-weight:300;letter-spacing:-1px;}
+.modal-amount-val.pay{color:var(--red);}
+.modal-amount-val.top{color:var(--green);}
+.modal-btns{display:flex;gap:10px;}
+.mbtn{
+  flex:1;padding:14px;border-radius:10px;
+  font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:500;
+  cursor:pointer;border:1.5px solid;
+  transition:all 0.15s;
+}
+.mbtn-cancel{
+  background:none;
+  border-color:var(--border);
+  color:var(--text-mid);
+}
+.mbtn-cancel:hover{background:var(--surface2);}
+.mbtn-confirm-pay{
+  background:var(--blue);
+  border-color:var(--blue);color:#fff;
+}
+.mbtn-confirm-pay:hover{background:#153f82;}
+.mbtn-confirm-top{
+  background:var(--green);
+  border-color:var(--green);color:#fff;
+}
+.mbtn-confirm-top:hover{background:#155a32;}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--text);
+  color:#fff;
+  border-radius:10px;
+  padding:11px 20px;
+  font-size:13px;font-weight:500;
+  transition:transform 0.25s ease;
+  z-index:100;white-space:nowrap;
+  pointer-events:none;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.ok{background:#166534;}
+.toast.err{background:#991b1b;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-dots">
+      <div class="logo-dot ld-m">M</div>
+      <div class="logo-dot ld-g">G</div>
+      <div class="logo-dot ld-s">S</div>
+    </div>
+    <div class="logo-name">Corporation</div>
+  </div>
+  <div class="header-tag">Terminal</div>
+  <div class="nfc-status">
+    <div class="nfc-dot"></div>
+    <span>NFC</span>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Card Visual -->
+  <div class="card-visual" id="cardVisual" onclick="startScan()">
+    <div class="card-tap" id="cardTap">
+      <div class="tap-icon">
+        📡
+        <div class="tap-ring"></div>
+        <div class="tap-ring2"></div>
+      </div>
+      <div class="tap-label">Przyłóż kartę</div>
+      <div class="tap-sub" id="tapSub">Dotknij aby uruchomić NFC</div>
+    </div>
+    <div class="card-info" id="cardInfo">
+      <button class="card-clear" onclick="event.stopPropagation();clearCard()">✕</button>
+      <div class="card-uid" id="cardUID"></div>
+      <div class="card-balance-label">Saldo</div>
+      <div class="card-balance-value" id="balVal">0<span class="card-balance-cur">PLN</span></div>
+    </div>
+  </div>
+
+  <!-- Action Panel -->
+  <div class="action-panel" id="actionPanel">
+    <div class="tabs">
+      <button class="tab active-pay" id="tabPay" onclick="switchTab('pay')">💳 Płatność</button>
+      <button class="tab" id="tabTop" onclick="switchTab('top')">＋ Doładowanie</button>
+    </div>
+    <div class="action-body">
+      <div class="input-label" id="inputLabel">Kwota do zapłaty</div>
+      <div class="amount-wrap">
+        <input type="number" class="amount-input" id="amountInput" placeholder="0.00" min="0.01" step="0.01">
+        <div class="amount-cur">PLN</div>
+      </div>
+      <div class="quick-grid">
+        <button class="quick-btn" onclick="setAmt(5)">5 zł</button>
+        <button class="quick-btn" onclick="setAmt(10)">10 zł</button>
+        <button class="quick-btn" onclick="setAmt(20)">20 zł</button>
+        <button class="quick-btn" onclick="setAmt(50)">50 zł</button>
+      </div>
+      <button class="action-btn btn-pay" id="actionBtn" onclick="confirmAction()">Zatwierdź płatność</button>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="history">
+    <div class="history-head">
+      <div class="history-title">Historia sesji</div>
+      <div class="history-count" id="txCount">0</div>
+    </div>
+    <div class="tx-list" id="txList">
+      <div class="tx-empty">Brak transakcji</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal -->
+<div class="modal-wrap" id="modalWrap">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-sub" id="modalSub"></div>
+    <div class="modal-amount-box">
+      <div class="modal-amount-val" id="modalAmt"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModal()">Anuluj</button>
+      <button class="mbtn mbtn-confirm-pay" id="modalOk" onclick="doAction()">Potwierdź</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+var card = null;
+var mode = 'pay';
+var pending = null;
+var nfc = null;
+var txs = [];
+
+function startScan(){
+  if(card) return;
+  if(!('NDEFReader' in window)){
+    toast('NFC niedostępne w tej przeglądarce','err');
+    return;
+  }
+  var v = document.getElementById('cardVisual');
+  var s = document.getElementById('tapSub');
+  v.classList.add('scanning');
+  s.textContent = 'Skanowanie...';
+
+  nfc = new NDEFReader();
+  nfc.scan().then(function(){
+    nfc.addEventListener('reading', function(e){ onRead(e); });
+    nfc.addEventListener('readingerror', function(){ toast('Błąd odczytu','err'); resetNFC(); });
+  }).catch(function(err){ toast('Błąd NFC: '+err.message,'err'); resetNFC(); });
+}
+
+function onRead(e){
+  var uid = e.serialNumber.toUpperCase().replace(/:/g,'');
+  var bal = 0;
+  if(e.message && e.message.records){
+    for(var i=0;i<e.message.records.length;i++){
+      var r=e.message.records[i];
+      if(r.recordType==='text'){
+        try{ var t=new TextDecoder().decode(r.data); var p=parseFloat(t); if(!isNaN(p)) bal=p; }catch(x){}
+      }
+    }
+  }
+  card={uid:uid,balance:bal,reader:nfc};
+  document.getElementById('cardVisual').classList.remove('scanning');
+  document.getElementById('cardTap').style.display='none';
+  var ci=document.getElementById('cardInfo');
+  ci.classList.add('visible');
+  document.getElementById('cardUID').textContent='UID: '+uid;
+  updateBal(bal);
+  document.getElementById('actionPanel').classList.add('visible');
+  toast('Karta wykryta','ok');
+}
+
+function updateBal(b){
+  document.getElementById('balVal').innerHTML=b.toFixed(2)+'<span class="card-balance-cur">PLN</span>';
+}
+
+async function writeBalance(b){
+  if(!card||!card.reader) return false;
+  try{
+    await card.reader.write({records:[{recordType:'text',data:new TextEncoder().encode(b.toFixed(2))}]});
+    return true;
+  }catch(e){ toast('Błąd zapisu: '+e.message,'err'); return false; }
+}
+
+function resetNFC(){
+  document.getElementById('cardVisual').classList.remove('scanning');
+  document.getElementById('tapSub').textContent='Dotknij aby uruchomić NFC';
+}
+
+function clearCard(){
+  card=null;
+  document.getElementById('cardTap').style.display='flex';
+  document.getElementById('cardInfo').classList.remove('visible');
+  document.getElementById('actionPanel').classList.remove('visible');
+  document.getElementById('amountInput').value='';
+  resetNFC();
+}
+
+function switchTab(m){
+  mode=m;
+  var tp=document.getElementById('tabPay');
+  var tt=document.getElementById('tabTop');
+  var ai=document.getElementById('amountInput');
+  var ab=document.getElementById('actionBtn');
+  var il=document.getElementById('inputLabel');
+  if(m==='pay'){
+    tp.className='tab active-pay';
+    tt.className='tab';
+    ai.className='amount-input';
+    ab.className='action-btn btn-pay';
+    ab.textContent='Zatwierdź płatność';
+    il.textContent='Kwota do zapłaty';
+  } else {
+    tp.className='tab';
+    tt.className='tab active-top';
+    ai.className='amount-input mode-top';
+    ab.className='action-btn btn-top';
+    ab.textContent='Doładuj kartę';
+    il.textContent='Kwota doładowania';
+  }
+}
+
+function setAmt(v){ document.getElementById('amountInput').value=v; }
+
+function confirmAction(){
+  var amt=parseFloat(document.getElementById('amountInput').value);
+  if(!amt||amt<=0){ toast('Podaj kwotę','err'); return; }
+  if(!card){ toast('Najpierw przyłóż kartę','err'); return; }
+  if(mode==='pay'&&amt>card.balance){ toast('Niewystarczające saldo!','err'); return; }
+
+  var newBal = mode==='pay' ? card.balance-amt : card.balance+amt;
+  document.getElementById('modalTitle').textContent = mode==='pay' ? 'Potwierdzenie płatności' : 'Potwierdzenie doładowania';
+  document.getElementById('modalSub').innerHTML =
+    'Karta: '+card.uid+'\nSaldo przed: '+card.balance.toFixed(2)+' PLN\nSaldo po: '+newBal.toFixed(2)+' PLN';
+  var amtEl=document.getElementById('modalAmt');
+  amtEl.className='modal-amount-val '+(mode==='pay'?'pay':'top');
+  amtEl.textContent=(mode==='pay'?'− ':' + ')+amt.toFixed(2)+' PLN';
+  var ok=document.getElementById('modalOk');
+  ok.className='mbtn '+(mode==='pay'?'mbtn-confirm-pay':'mbtn-confirm-top');
+  ok.textContent=mode==='pay'?'Zapłać':'Doładuj';
+
+  pending={mode:mode,amt:amt,newBal:newBal};
+  document.getElementById('modalWrap').classList.add('open');
+}
+
+function closeModal(){ document.getElementById('modalWrap').classList.remove('open'); pending=null; }
+
+async function doAction(){
+  if(!pending||!card){ closeModal(); return; }
+  closeModal();
+  var ok=await writeBalance(pending.newBal);
+  if(!ok) return;
+  card.balance=pending.newBal;
+  updateBal(pending.newBal);
+  addTx(pending.mode,pending.amt,card.uid,pending.newBal);
+  document.getElementById('amountInput').value='';
+  toast(pending.mode==='pay'?'Płatność '+pending.amt.toFixed(2)+' PLN ✓':'Doładowano '+pending.amt.toFixed(2)+' PLN ✓','ok');
+}
+
+function addTx(type,amt,uid,balAfter){
+  var now=new Date();
+  var t=now.getHours().toString().padStart(2,'0')+':'+now.getMinutes().toString().padStart(2,'0')+':'+now.getSeconds().toString().padStart(2,'0');
+  txs.unshift({type:type,amt:amt,uid:uid,t:t,balAfter:balAfter});
+  document.getElementById('txCount').textContent=txs.length;
+  var list=document.getElementById('txList');
+  list.innerHTML='';
+  txs.forEach(function(tx){
+    var d=document.createElement('div');
+    d.className='tx-item';
+    d.innerHTML=
+      '<div class="tx-dot '+tx.type+'"></div>'+
+      '<div class="tx-info">'+
+        '<div class="tx-type">'+(tx.type==='pay'?'Płatność':'Doładowanie')+'</div>'+
+        '<div class="tx-uid">'+tx.uid+'  ·  sal. '+tx.balAfter.toFixed(2)+' PLN</div>'+
+      '</div>'+
+      '<div class="tx-right">'+
+        '<div class="tx-amt '+tx.type+'">'+(tx.type==='pay'?'−':'+')+tx.amt.toFixed(2)+' PLN</div>'+
+        '<div class="tx-time">'+tx.t+'</div>'+
+      '</div>';
+    list.appendChild(d);
+  });
+}
+
+function toast(msg,type){
+  var el=document.getElementById('toast');
+  el.textContent=msg;
+  el.className='toast '+(type||'')+' show';
+  setTimeout(function(){ el.className='toast '+(type||''); },2800);
+}
+</script>
+</body>
+</html>
